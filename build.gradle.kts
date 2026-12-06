@@ -73,9 +73,10 @@ subprojects {
     // Published to Maven Central through the Central Portal; .docs/development.md says how a release is cut.
     apply(plugin = "com.vanniktech.maven.publish")
     configure<MavenPublishBaseExtension> {
-        // Released as soon as the Portal has validated it: the tag was the decision. The job waits until Central has
-        // published it, so a refused or stuck deployment fails the release run.
-        publishToMavenCentral(automaticRelease = true, validateDeployment = DeploymentValidation.PUBLISHED)
+        // Released as soon as the Portal has validated it: the tag was the decision. The job waits for that validation,
+        // so a refused deployment fails the release run; not for publishing, which once took Central longer than the
+        // plugin's 15 minutes and turned a good release red.
+        publishToMavenCentral(automaticRelease = true, validateDeployment = DeploymentValidation.VALIDATED)
         // Central refuses unsigned artifacts. The key comes from the environment (.docs/development.md); without one,
         // publishToMavenLocal still works, unsigned.
         if (providers.gradleProperty("signingInMemoryKey").isPresent) {
