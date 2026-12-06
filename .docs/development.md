@@ -89,10 +89,26 @@ more, then tags, waits for the publish and writes the release page, a pre-releas
     git tag -a v0.1.0 -m "v0.1.0"                      # annotated, so it records who tagged it and when
     git push origin v0.1.0                             # this push starts the release
 
-[release.yml](../.github/workflows/release.yml) then builds, tests and publishes the jar to GitHub Packages
-(`gh run watch` follows it). Once it is green, write the release page:
+[release.yml](../.github/workflows/release.yml) then builds, tests, signs and publishes the jar to Maven Central
+(`gh run watch` follows it; the job waits until Central has published it). Once it is green, write the release page:
 
     gh release create v0.1.0 --verify-tag --generate-notes --prerelease
 
-A version, once published, cannot be published again; the next fix is the next tag. `bin/release.sh` and its test,
+**Central is immutable**: a version, once published, can never be replaced or deleted, and the next fix is the next
+tag. A `-rc` tag (`v0.2.0-rc1`) tries the pipeline without taking a real version number. Up to 0.1.4 releases went
+to GitHub Packages and stay there; from 0.1.5 on only Central has them.
+
+### Maven Central, set up once
+
+The namespace `cz.insuit` (a TXT record on `insuit.cz`) and the signing key are shared by every `cz.insuit` library
+and already exist; `moneta-api-java`'s `.docs/development.md` says how they were made. This repository needs only
+its four secrets, each copied from 1Password:
+
+    gh secret set MAVEN_CENTRAL_TOKEN_USERNAME -R landsman/bank-java    # the Central Portal user token's two halves
+    gh secret set MAVEN_CENTRAL_TOKEN_PASSWORD -R landsman/bank-java
+    gh secret set SIGNING_KEY -R landsman/bank-java                     # the armored secret key
+    gh secret set SIGNING_KEY_PASSWORD -R landsman/bank-java            # its passphrase
+
+Without the signing key the build still publishes to `~/.m2` (`make publish-local`), unsigned; Central refuses an
+unsigned upload, so a release without the secrets fails at the Portal's validation, before anything is public. `bin/release.sh` and its test,
 `bin/release.test.sh`, are the same as in `moneta-api-java`; `make scripts-test` runs shellcheck and the test.
