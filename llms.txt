@@ -4,13 +4,11 @@
 > and hands it out only once the bank's DKIM signature verified, with the bank's key validated through DNSSEC. Air Bank,
 > Fio banka and Komerční banka (KB+) pin their key and are read from real e-mails; MONETA, Creditas, Raiffeisenbank, Česká spořitelna, UniCredit, ČSOB and
 > Tatra banka are read from public samples, with any DNSSEC-secure key of their domain. One artifact, `cz.insuit:bank-notifications`, no framework required. Published on
-> GitHub Packages (group `cz.insuit`), not Maven Central. Pre-1.0: read records by accessor, never by record pattern.
+> Maven Central (group `cz.insuit`). Pre-1.0: read records by accessor, never by record pattern.
 
 Setting it up in a project:
 
 - Add `cz.insuit:bank-notifications`; DKIM verification is inside it, there is nothing else to add or configure.
-- Add the GitHub Packages repository `https://maven.pkg.github.com/landsman/bank-java`. It asks for a token even for
-  a public package (`read:packages`). Never write a token into the build file or the repository.
 - One `BankNotifications.withDns()` per application, it is thread-safe. `read(rawMessage)` returns a `Transaction`
   or throws a sealed `BankNotificationException`: `Unverified`, `TemporaryFailure` or `Unparsed`.
 - The account holder switches the bank's e-mail on and sends it straight to an address the application receives.

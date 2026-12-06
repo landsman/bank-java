@@ -43,11 +43,6 @@ sourceSets {
     }
 }
 
-java {
-    withSourcesJar()
-    withJavadocJar()
-}
-
 // Implementation-Version: an app reads the release it runs on with Package.getImplementationVersion(), e.g. to read
 // again what an earlier release could not.
 tasks.jar {

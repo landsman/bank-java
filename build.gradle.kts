@@ -1,3 +1,5 @@
+import com.vanniktech.maven.publish.DeploymentValidation
+import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 
@@ -5,6 +7,7 @@ plugins {
     id("com.diffplug.spotless") version "8.11.0"
     id("com.autonomousapps.dependency-analysis") version "3.20.4"
     id("net.ltgt.errorprone") version "5.2.0" apply false
+    id("com.vanniktech.maven.publish") version "0.37.0" apply false
     id("io.spring.dependency-management") version "1.1.7" apply false
     kotlin("jvm") version "2.4.21" apply false
 }
@@ -62,45 +65,39 @@ subprojects {
     tasks.withType<Javadoc>().configureEach {
         (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:all,-missing", "-quiet")
     }
-    // Published to this repository's GitHub Packages.
-    apply(plugin = "maven-publish")
-    plugins.withType<JavaLibraryPlugin> {
-        configure<PublishingExtension> {
-            publications {
-                create<MavenPublication>("maven") {
-                    from(components["java"])
-                    pom {
-                        name = project.name
-                        description = provider { project.description }
-                        url = "https://github.com/landsman/bank-java"
-                        licenses {
-                            license {
-                                name = "Apache License 2.0"
-                                url = "https://www.apache.org/licenses/LICENSE-2.0"
-                            }
-                        }
-                        developers {
-                            developer {
-                                id = "landsman"
-                                name = "Michal Landsman"
-                            }
-                        }
-                        scm {
-                            url = "https://github.com/landsman/bank-java"
-                            connection = "scm:git:https://github.com/landsman/bank-java.git"
-                        }
-                    }
+    // Published to Maven Central through the Central Portal; .docs/development.md says how a release is cut.
+    apply(plugin = "com.vanniktech.maven.publish")
+    configure<MavenPublishBaseExtension> {
+        // Released as soon as the Portal has validated it: the tag was the decision. The job waits until Central has
+        // published it, so a refused or stuck deployment fails the release run.
+        publishToMavenCentral(automaticRelease = true, validateDeployment = DeploymentValidation.PUBLISHED)
+        // Central refuses unsigned artifacts. The key comes from the environment (.docs/development.md); without one,
+        // publishToMavenLocal still works, unsigned.
+        if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+            signAllPublications()
+        }
+        pom {
+            name = project.name
+            // Lazily: the module sets its description after this block has run.
+            description = provider { project.description }
+            url = "https://github.com/landsman/bank-java"
+            licenses {
+                license {
+                    name = "Apache License 2.0"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0"
                 }
             }
-            repositories {
-                maven {
-                    name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/landsman/bank-java")
-                    credentials {
-                        username = System.getenv("GITHUB_ACTOR")
-                        password = System.getenv("GITHUB_TOKEN")
-                    }
+            developers {
+                developer {
+                    id = "landsman"
+                    name = "Michal Landsman"
+                    url = "https://www.insuit.cz"
                 }
+            }
+            scm {
+                url = "https://github.com/landsman/bank-java"
+                connection = "scm:git:https://github.com/landsman/bank-java.git"
+                developerConnection = "scm:git:ssh://git@github.com/landsman/bank-java.git"
             }
         }
     }
