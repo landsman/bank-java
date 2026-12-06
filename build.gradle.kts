@@ -65,8 +65,10 @@ subprojects {
     tasks.withType<Javadoc>().configureEach {
         (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:all,-missing", "-quiet")
         // JDK 23+ bundles about 4 MB of DejaVu fonts into every javadoc jar, which counts against Central's monthly
-        // release size; the browser's own fonts read the same.
-        (options as StandardJavadocDocletOptions).addBooleanOption("-no-fonts", true)
+        // release size; the browser's own fonts read the same. Older javadoc bundles none and refuses the flag.
+        if (JavaVersion.current() >= JavaVersion.VERSION_23) {
+            (options as StandardJavadocDocletOptions).addBooleanOption("-no-fonts", true)
+        }
     }
     // Published to Maven Central through the Central Portal; .docs/development.md says how a release is cut.
     apply(plugin = "com.vanniktech.maven.publish")
