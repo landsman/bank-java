@@ -32,6 +32,13 @@ class SpaydTest {
     }
 
     @Test
+    void aEurPaymentIsPrinted() {
+        assertEquals(
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:12.30*CC:EUR",
+                Spayd.build(IBAN, new BigDecimal("12.3"), "EUR", null, null));
+    }
+
+    @Test
     void amountHasTwoDecimalPlaces() {
         assertTrue(Spayd.build(IBAN, new BigDecimal("12.5"), "CZK", "1", "x").contains("*AM:12.50*"));
     }

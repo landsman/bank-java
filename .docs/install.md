@@ -6,7 +6,7 @@ block or token is needed:
 | Artifact | For |
 |----------|-----|
 | `cz.insuit:bank-notifications` | reading a bank's notification e-mail, its DKIM verification included |
-| `cz.insuit:spayd` | printing a QR Platba (SPAYD) for a CZK transfer, from 0.1.6; brings ZXing |
+| `cz.insuit:spayd` | printing a QR Platba (SPAYD) for a bank transfer, from 0.1.6; brings ZXing |
 
 Both need Java 21 or newer. `bank-notifications` brings Jakarta Mail, Angus Mail, Apache James jDKIM, dnsjava, jsoup and JSpecify with it.
 

@@ -16,6 +16,10 @@ order. The validator is stricter than a reader on purpose: what a bank would cut
 checked on its own first (`IllegalArgumentException`), so a `*` in a symbol or a currency cannot add a field, such as a
 second account. The message is the exception: it is free text, so `build` cuts it at a word to 60 characters.
 
+**Any ISO 4217 currency is a valid string, but only `CZK` is read by every bank.** `EUR` works where the payer's bank
+supports it; one that ignores `CC` may fill in the amount as crowns. For a EUR payer, [payment QR codes](payment-qr.md)
+says which code to print instead.
+
 **In an e-mail, attach the PNG** and point the `<img>` at it (`cid:`). Gmail and Outlook do not show a `data:` image,
 so `pngDataUri` is for a web page.
 
