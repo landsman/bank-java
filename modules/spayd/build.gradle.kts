@@ -8,10 +8,11 @@ dependencies {
     api("org.jspecify:jspecify:1.0.1")
     // QR encoding only; the SPAYD string itself is a handful of fields and needs nothing.
     implementation("com.google.zxing:core:3.5.4")
-    implementation("com.google.zxing:javase:3.5.4")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // Decodes the PNG back in the tests; main draws it without javase.
+    testImplementation("com.google.zxing:javase:3.5.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

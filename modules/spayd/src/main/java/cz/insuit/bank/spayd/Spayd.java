@@ -3,10 +3,10 @@ package cz.insuit.bank.spayd;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
-import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -129,8 +130,19 @@ public final class Spayd {
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1);
         try {
             BitMatrix matrix = new QRCodeWriter().encode(spd, BarcodeFormat.QR_CODE, size, size, hints);
+            // Drawn here rather than by zxing:javase, whose MatrixToImageWriter is this loop and which would bring a
+            // command-line parser and an imaging plugin to every caller.
+            BufferedImage image =
+                    new BufferedImage(matrix.getWidth(), matrix.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
+            for (int y = 0; y < matrix.getHeight(); y++) {
+                for (int x = 0; x < matrix.getWidth(); x++) {
+                    image.setRGB(x, y, matrix.get(x, y) ? BLACK : WHITE);
+                }
+            }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            MatrixToImageWriter.writeToStream(matrix, "PNG", out);
+            if (!ImageIO.write(image, "png", out)) {
+                throw new IllegalStateException("this JDK has no PNG writer");
+            }
             return out.toByteArray();
         } catch (WriterException e) {
             // Only a string too long for any QR code gets here; one build returned never is.
@@ -152,6 +164,8 @@ public final class Spayd {
 
     private static final int MAX_MESSAGE = 60;
     private static final int DEFAULT_SIZE = 320;
+    private static final int BLACK = 0xFF000000;
+    private static final int WHITE = 0xFFFFFFFF;
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 
     private Spayd() {}
