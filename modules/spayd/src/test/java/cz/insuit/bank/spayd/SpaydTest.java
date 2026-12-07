@@ -35,6 +35,17 @@ class SpaydTest {
     }
 
     @Test
+    void anAmountWithAThirdDecimalIsRefusedNotRounded() {
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("12.345"), "CZK", "1", "x"));
+    }
+
+    @Test
+    void trailingZerosPastTwoPlacesAreNotAThirdDecimal() {
+        assertTrue(Spayd.build(IBAN, new BigDecimal("12.500"), "CZK", "1", "x").contains("*AM:12.50*"));
+    }
+
+    @Test
     void messageLosesDiacriticsDelimitersAndNonAscii() {
         String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", "42", "Kavárna* Náměstí ☕");
         assertEquals("KAVARNA NAMESTI", msg(spd));

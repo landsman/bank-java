@@ -11,7 +11,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -40,6 +39,8 @@ public final class Spayd {
      * @param variableSymbol up to 10 digits, or {@code null} or blank for none
      * @param message the payee name or text for the payer's statement, cut to what every bank shows the same way, or
      *     {@code null} for none
+     * @throws IllegalArgumentException when the amount has more than two decimal places, which rounding would turn into
+     *     a payment that differs from its order
      * @throws IllegalStateException when the result would break the spec, such as a variable symbol of 11 digits
      */
     public static String build(
@@ -48,10 +49,13 @@ public final class Spayd {
             String currencyCode,
             @Nullable String variableSymbol,
             @Nullable String message) {
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("amount has more than two decimal places");
+        }
         List<String> fields = new ArrayList<>();
         fields.add("ACC:" + iban.replace(" ", "").toUpperCase(Locale.ROOT));
-        // A plain decimal with two places and a dot, never grouped or in exponent form.
-        fields.add("AM:" + amount.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        // A plain decimal with two places and a dot, never grouped or in exponent form; exact after the check above.
+        fields.add("AM:" + amount.setScale(2).toPlainString());
         fields.add("CC:" + currencyCode);
         if (variableSymbol != null && !variableSymbol.isBlank()) {
             fields.add("X-VS:" + variableSymbol);
