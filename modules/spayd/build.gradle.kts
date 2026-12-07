@@ -18,7 +18,7 @@ dependencies {
 tasks.jar {
     manifest {
         attributes(
-            "Automatic-Module-Name" to "cz.insuit.bank.qr",
+            "Automatic-Module-Name" to "cz.insuit.bank.spayd",
             "Implementation-Version" to project.version,
         )
     }

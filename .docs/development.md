@@ -6,7 +6,7 @@
 It also fails when a module declares a dependency it does not use, or uses one it only gets transitively. What to
 change is in `build/reports/dependency-analysis/build-health-report.txt`.
 
-What ships is in [modules/](../modules): `bank-notifications`, and `payment-qr`, two classes in `cz.insuit.bank.qr`
+What ships is in [modules/](../modules): `bank-notifications`, and `spayd`, two classes in `cz.insuit.bank.spayd`
 ([printing a QR Platba](spayd.md)). The first one's code is split by what it is for, each kind in its own
 source folder but all in the package `cz.insuit.bank.notification`, so nothing internal has to become public:
 

@@ -19,7 +19,7 @@ check-keys: ## check the banks' DKIM keys in live DNS, through DNSSEC, against t
 	./gradlew :modules:bank-notifications:checkKeys
 
 lock: ## rewrite every module's gradle.lockfile after a dependency changes, the vulnerability scan reads them
-	./gradlew :modules:bank-notifications:dependencies :modules:payment-qr:dependencies --configuration runtimeClasspath --write-locks
+	./gradlew :modules:bank-notifications:dependencies :modules:spayd:dependencies --configuration runtimeClasspath --write-locks
 
 format: ## reformat java and gradle files in place
 	./gradlew spotlessApply

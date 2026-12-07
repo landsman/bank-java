@@ -1,4 +1,4 @@
-package cz.insuit.bank.qr;
+package cz.insuit.bank.spayd;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

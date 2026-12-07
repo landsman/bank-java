@@ -3,7 +3,7 @@
 > Java 21+ and Kotlin library that reads a Czech or Slovak bank's payment notification e-mail into a `Transaction`,
 > and hands it out only once the bank's DKIM signature verified, with the bank's key validated through DNSSEC. Air Bank,
 > Fio banka and Komerční banka (KB+) pin their key and are read from real e-mails; MONETA, Creditas, Raiffeisenbank, Česká spořitelna, UniCredit, ČSOB and
-> Tatra banka are read from public samples, with any DNSSEC-secure key of their domain. `cz.insuit:bank-notifications`, no framework required; `cz.insuit:payment-qr` prints the QR Platba a payer scans. Published on
+> Tatra banka are read from public samples, with any DNSSEC-secure key of their domain. `cz.insuit:bank-notifications`, no framework required; `cz.insuit:spayd` prints the QR Platba a payer scans. Published on
 > Maven Central (group `cz.insuit`). Pre-1.0: read records by accessor, never by record pattern.
 
 Setting it up in a project:

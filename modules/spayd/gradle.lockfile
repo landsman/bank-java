@@ -1,7 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-# To regenerate this file, run: ./gradlew :modules:payment-qr:dependencies --write-locks
+# To regenerate this file, run: ./gradlew :modules:spayd:dependencies --write-locks
 com.github.jai-imageio:jai-imageio-core:1.4.0=runtimeClasspath
 com.google.zxing:core:3.5.4=runtimeClasspath
 com.google.zxing:javase:3.5.4=runtimeClasspath

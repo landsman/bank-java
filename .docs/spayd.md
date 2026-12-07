@@ -1,6 +1,6 @@
 # Printing a QR Platba (SPAYD)
 
-`cz.insuit:payment-qr` builds the SPAYD string a Czech banking app reads to pre-fill a transfer, validates it against
+`cz.insuit:spayd` builds the SPAYD string a Czech banking app reads to pre-fill a transfer, validates it against
 the spec, and draws the QR code. Which code to print for which payer is in [payment QR codes](payment-qr.md).
 
 ```java

@@ -1,4 +1,4 @@
-package cz.insuit.bank.qr;
+package cz.insuit.bank.spayd;
 
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;

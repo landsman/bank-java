@@ -1,4 +1,4 @@
-package cz.insuit.bank.qr;
+package cz.insuit.bank.spayd;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;

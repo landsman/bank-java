@@ -11,7 +11,7 @@ what was not verified says so.
 | [PAY by square](https://bysquare.com/pay-by-square/) | EUR | symbols and payer's reference | Slovak banks |
 | [EPC QR](https://www.europeanpaymentscouncil.eu/document-library/guidance-documents/quick-response-code-guidelines-enable-data-capture-initiation) (GiroCode, "Zahlen mit Code") | EUR only | a creditor reference **or** a free text, no symbols | Austrian and German banks, some others |
 
-`cz.insuit:payment-qr` prints the first: [printing a QR Platba](spayd.md).
+`cz.insuit:spayd` prints the first: [printing a QR Platba](spayd.md).
 
 So: SPAYD for a CZK payment, PAY by square for a Slovak payer, EPC only as an extra for a EUR payment from a
 payer abroad. SPAYD's all-bank guarantee covers `CC:CZK` only; its own FAQ warns against counting on EUR or on
