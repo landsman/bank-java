@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
 public final class Spayd {
 
     /**
-     * A SPAYD string for a transfer.
+     * A SPAYD string for a transfer in CZK, the only currency every Czech bank reads from it.
      *
      * <p>Each argument is checked on its own before the fields are joined, so none can carry a {@code *} and add a
      * field of its own, such as a second account.
@@ -41,7 +41,6 @@ public final class Spayd {
      * @param iban the payee's IBAN; anything but ASCII letters and digits is dropped, so spaces of any kind and dashes
      *     do not matter
      * @param amount more than zero, at most two decimal places, written with two
-     * @param currencyCode ISO 4217 in uppercase, {@code CZK} for a payment every Czech bank reads
      * @param variableSymbol up to 10 digits, or {@code null} or blank for none
      * @param message the payee name or text for the payer's statement, cut to what every bank shows the same way, or
      *     {@code null} for none
@@ -49,19 +48,12 @@ public final class Spayd {
      *     rounding would change, a variable symbol a bank would cut, an IBAN whose check digits fail
      */
     public static String build(
-            String iban,
-            BigDecimal amount,
-            String currencyCode,
-            @Nullable String variableSymbol,
-            @Nullable String message) {
+            String iban, BigDecimal amount, @Nullable String variableSymbol, @Nullable String message) {
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("amount is not more than zero");
         }
         if (amount.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("amount has more than two decimal places");
-        }
-        if (!CURRENCY.matcher(currencyCode).matches()) {
-            throw new IllegalArgumentException("currency is not three uppercase letters");
         }
         String symbol = variableSymbol == null || variableSymbol.isBlank() ? null : variableSymbol;
         if (symbol != null && !VARIABLE_SYMBOL.matcher(symbol).matches()) {
@@ -71,7 +63,7 @@ public final class Spayd {
         fields.add("ACC:" + lettersAndDigits(iban));
         // A plain decimal with two places and a dot, never grouped or in exponent form; exact after the check above.
         fields.add("AM:" + amount.setScale(2).toPlainString());
-        fields.add("CC:" + currencyCode);
+        fields.add("CC:CZK");
         if (symbol != null) {
             fields.add("X-VS:" + symbol);
         }
@@ -206,7 +198,6 @@ public final class Spayd {
     private static final int BLACK = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
-    private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
     private static final Pattern VARIABLE_SYMBOL = Pattern.compile("[0-9]{1,10}");
 
     private Spayd() {}

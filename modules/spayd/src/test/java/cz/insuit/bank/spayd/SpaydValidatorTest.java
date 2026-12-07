@@ -35,7 +35,7 @@ class SpaydValidatorTest {
                 "SPD*1.0*ACC:CZ7603000000000076327632+XX                         | ACC: what follows + is not a BIC",
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:10000000.00             | AM: not an amount up to 9999999.99",
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:1,50                    | AM: not an amount up to 9999999.99",
-                "SPD*1.0*ACC:CZ7603000000000076327632*CC:XYZ                     | CC: not an ISO 4217 code",
+                "SPD*1.0*ACC:CZ7603000000000076327632*CC:EUR                     | CC: not CZK, the only currency every Czech bank reads",
                 "SPD*1.0*ACC:CZ7603000000000076327632*DT:20250231                | DT: not a YYYYMMDD date",
                 "SPD*1.0*ACC:CZ7603000000000076327632*X-VS:12345678901           | X-VS: not up to 10 digits",
                 "SPD*1.0*ACC:CZ7603000000000076327632*X-PER:31                   | X-PER: not 0 to 30 days",

@@ -4,7 +4,7 @@
 the spec, and draws the QR code. Which code to print for which payer is in [payment QR codes](payment-qr.md).
 
 ```java
-String spd = Spayd.build("CZ6508000000192000145399", new BigDecimal("450"), "CZK", "1234567890", "Kavárna Náměstí");
+String spd = Spayd.build("CZ6508000000192000145399", new BigDecimal("450"), "1234567890", "Kavárna Náměstí");
 // SPD*1.0*ACC:CZ6508000000192000145399*AM:450.00*CC:CZK*X-VS:1234567890*MSG:KAVARNA NAMESTI
 Spayd.pngDataUri(spd);              // for an <img> on a page; Spayd.png(spd) for the bytes
 SpaydValidator.problems(anyString); // empty when it meets the spec
@@ -13,7 +13,7 @@ SpaydValidator.problems(anyString); // empty when it meets the spec
 **`build` throws rather than return a string that breaks the spec.** A bank app cuts an over-long value to its
 maximum and carries on, so a variable symbol of 11 digits would be paid as 10, and the payment would never match its
 order. The validator is stricter than a reader on purpose: what a bank would cut is an error here. Each argument is
-checked on its own first (`IllegalArgumentException`), so a `*` in a symbol or a currency cannot add a field, such as a
+checked on its own first (`IllegalArgumentException`), so a `*` in the symbol cannot add a field, such as a
 second account. The message is the exception: it is free text, so `build` cuts it at a word to 60 characters.
 
 **In an e-mail, attach the PNG** and point the `<img>` at it (`cid:`). Gmail and Outlook do not show a `data:` image,
@@ -67,8 +67,8 @@ extension `.spayd`.
 
 ## What the validator adds to the spec
 
-The IBAN's check digits (ISO 13616, mod 97), a BIC's shape, `CC` against `java.util.Currency`, `DT` as a
-real calendar date, and no key twice.
+The IBAN's check digits (ISO 13616, mod 97), a BIC's shape, `CC` only as `CZK` (the one currency the spec says every
+bank reads), `DT` as a real calendar date, and no key twice. `build` takes no currency and always writes `CC:CZK`.
 
 ## Why not a library
 
