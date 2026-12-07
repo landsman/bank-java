@@ -107,6 +107,18 @@ subprojects {
             }
         }
     }
+    // The same signed jars to this repository's GitHub Packages too, so a release does not hang on Central alone: the
+    // Portal can delay a deployment or close an account, and GitHub Packages is the copy a consumer can switch to.
+    configure<PublishingExtension> {
+        repositories {
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/landsman/bank-java")
+                // GitHubPackagesUsername and GitHubPackagesPassword, as ORG_GRADLE_PROJECT_* in release.yml.
+                credentials(PasswordCredentials::class)
+            }
+        }
+    }
 }
 
 // A dependency declared and unused ships in the POM for nothing; one used and undeclared breaks when it drops out.

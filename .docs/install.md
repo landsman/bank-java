@@ -28,11 +28,12 @@ dependencies {
 </dependency>
 ```
 
-## Older versions
+## GitHub Packages
 
-0.1.4 and earlier are only on this repository's
-[GitHub Packages](https://github.com/landsman?tab=packages&repo_name=bank-java), which asks for a token with the
-`read:packages` scope even for a public package. The
+Every release from 0.1.7 is on this repository's
+[GitHub Packages](https://github.com/landsman?tab=packages&repo_name=bank-java) too, the same signed jars, as a second
+source should Central ever be out of reach; 0.1.4 and earlier are only there, 0.1.5 and 0.1.6 only on Central. It asks
+for a token with the `read:packages` scope even for a public package. The
 [previous version of this page](https://github.com/landsman/bank-java/blob/0fa0280/.docs/install.md) shows the
 repository block that needs.
 
