@@ -17,6 +17,8 @@ import java.math.BigDecimal;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SpaydTest {
 
@@ -49,6 +51,14 @@ class SpaydTest {
     void messageLosesDiacriticsDelimitersAndNonAscii() {
         String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", "42", "Kavárna* Náměstí ☕");
         assertEquals("KAVARNA NAMESTI", msg(spd));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" ", " ", "\t", "\n", "  ", " ☕ "})
+    void anyWhitespaceBetweenWordsIsOneSpace(String between) {
+        assertEquals(
+                "KAVARNA U ZLATEHO",
+                msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Kavárna U" + between + "Zlatého")));
     }
 
     @Test

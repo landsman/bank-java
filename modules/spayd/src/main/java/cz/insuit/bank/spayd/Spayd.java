@@ -78,6 +78,9 @@ public final class Spayd {
      * Free text cut down to what every bank app shows the same way: no diacritics, uppercase ASCII, no {@code *} (the
      * separator) or {@code %} (the escape), 60 characters, cut at a word. Uppercase also keeps the QR code in its
      * denser alphanumeric mode, unless the text holds anything else, such as {@code ,} or {@code &}.
+     *
+     * <p>Any whitespace, a no-break space included (Czech puts one after {@code U}, {@code v}, {@code a}), becomes one
+     * plain space, so two words never join. A letter with no ASCII base, such as {@code Ł}, is dropped.
      */
     private static String toMessage(String text) {
         String plain = MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD))
@@ -86,7 +89,12 @@ public final class Spayd {
         StringBuilder kept = new StringBuilder(plain.length());
         for (int i = 0; i < plain.length(); i++) {
             char c = plain.charAt(i);
-            if (c >= 0x20 && c <= 0x7E && c != '*' && c != '%') {
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c)) {
+                // One space for a run, also where a dropped character stood between two.
+                if (!kept.isEmpty() && kept.charAt(kept.length() - 1) != ' ') {
+                    kept.append(' ');
+                }
+            } else if (c > 0x20 && c <= 0x7E && c != '*' && c != '%') {
                 kept.append(c);
             }
         }
