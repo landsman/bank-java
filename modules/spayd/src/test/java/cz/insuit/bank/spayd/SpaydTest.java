@@ -99,6 +99,37 @@ class SpaydTest {
     }
 
     @Test
+    void anIbanKeepsItsBic() {
+        assertEquals(
+                "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:1.00*CC:CZK",
+                Spayd.build(IBAN + "+gibaczpx", BigDecimal.ONE, "CZK", null, null));
+    }
+
+    @ParameterizedTest
+    // Each one, dropped as letters and digits were dropped before, joins a valid IBAN that mod 97 can still pass.
+    @ValueSource(
+            strings = {"CZ0530300000009668805482+AIRACZPP!", "CZ65\uFF100800000019200014539", "CZ65*0800000019200014539"
+            })
+    void aCharacterThatDoesNotBelongInAnIbanIsRefused(String iban) {
+        assertThrows(IllegalArgumentException.class, () -> Spayd.build(iban, BigDecimal.ONE, "CZK", null, null));
+    }
+
+    @Test
+    void aHugeAmountIsRefusedBeforeItIsWrittenOut() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Spayd.build(IBAN, new BigDecimal("1E+30000000"), "CZK", null, null));
+    }
+
+    @Test
+    void aMessageKeepsTheAsciiFormOfCompatibilityCharacters() {
+        assertEquals(
+                "ABC 50 M2 1/2 FILE...",
+                msg(Spayd.build(
+                        IBAN, BigDecimal.ONE, "CZK", null, "\uFF21\uFF22\uFF23 50 m\u00B2 \u00BD \uFB01le\u2026")));
+    }
+
+    @Test
     void anIbanThatFailsNamesNoAccountNumber() {
         var e = assertThrows(
                 IllegalArgumentException.class,
@@ -114,8 +145,12 @@ class SpaydTest {
     }
 
     @Test
-    void aStringIso88591CannotCarryIsNotDrawn() {
+    void aStringPastAsciiIsNotDrawn() {
         assertThrows(IllegalArgumentException.class, () -> Spayd.png("SPD*1.0*ACC:" + IBAN + "*MSG:K\u010D"));
+        // ISO-8859-1, but a reader without an ECI header guesses UTF-8 for it.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Spayd.png("SPD*1.0*ACC:" + IBAN + "*MSG:\u00C0\u00C9\u00CD\u00D3"));
     }
 
     @Test

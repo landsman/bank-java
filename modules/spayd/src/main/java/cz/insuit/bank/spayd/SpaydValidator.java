@@ -49,18 +49,22 @@ public final class SpaydValidator {
             if (!KEY.matcher(key).matches()) {
                 // Not the field itself: a malformed one may be an account number, and this goes to a log line.
                 problems.add("field " + (i - 1) + " is not KEY:value");
-            } else if (!seen.add(key)) {
-                problems.add(key + " appears twice");
+                continue;
+            }
+            // A key the spec names, or the field's place: an unknown key may be an account number someone wrote there.
+            String name = KNOWN_KEYS.contains(key) ? key : "field " + (i - 1);
+            if (!seen.add(key)) {
+                problems.add(name + " appears twice");
             } else if (value.isEmpty()) {
-                problems.add(key + " is empty");
+                problems.add(name + " is empty");
             } else if (isSpace(value.charAt(0)) || isSpace(value.charAt(value.length() - 1))) {
-                problems.add(key + " has whitespace around its value");
-            } else if (value.chars().anyMatch(c -> c < 0x20 || c == 0x7F)) {
-                problems.add(key + " has a control character");
+                problems.add(name + " has whitespace around its value");
+            } else if (value.chars().anyMatch(c -> c < 0x20 || (c >= 0x7F && c <= 0x9F))) {
+                problems.add(name + " has a control character");
             } else {
                 String problem = fieldProblem(key, value);
                 if (problem != null) {
-                    problems.add(key + ": " + problem);
+                    problems.add(name + ": " + problem);
                 }
             }
         }
@@ -205,6 +209,9 @@ public final class SpaydValidator {
     // STRICT, so 20250231 is refused rather than read as the last day of February.
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("uuuuMMdd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
+    private static final Set<String> KNOWN_KEYS = Set.of(
+            "ACC", "ALT-ACC", "AM", "CC", "RF", "RN", "DT", "PT", "MSG", "CRC32", "NT", "NTA", "X-VS", "X-SS", "X-KS",
+            "X-PER", "X-ID", "X-URL");
     private static final Pattern KEY = Pattern.compile("[A-Z][A-Z0-9-]*");
     private static final Pattern AMOUNT = Pattern.compile("\\d{1,7}(\\.\\d{1,2})?");
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");

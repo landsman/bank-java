@@ -11,7 +11,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -38,9 +37,10 @@ public final class Spayd {
      * <p>Each argument is checked on its own before the fields are joined, so none can carry a {@code *} and add a
      * field of its own, such as a second account.
      *
-     * @param iban the payee's IBAN; anything but ASCII letters and digits is dropped, so spaces of any kind and dashes
-     *     do not matter
-     * @param amount more than zero, at most two decimal places, written with two
+     * @param iban the payee's IBAN, optionally {@code +BIC}; spaces of any kind, dashes and zero-width marks are
+     *     dropped, anything else is kept, so a character that does not belong fails the check digits rather than
+     *     vanish
+     * @param amount more than zero and at most 9999999.99, at most two decimal places, written with two
      * @param currencyCode ISO 4217 in uppercase, {@code CZK} for a payment every Czech bank reads
      * @param variableSymbol up to 10 digits, or {@code null} or blank for none
      * @param message the payee name or text for the payer's statement, cut to what every bank shows the same way, or
@@ -57,6 +57,10 @@ public final class Spayd {
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("amount is not more than zero");
         }
+        // Before the amount is written out: 1E+30000000 would otherwise be a string of 30 million digits first.
+        if (amount.compareTo(MAX_AMOUNT) > 0) {
+            throw new IllegalArgumentException("amount is over 9999999.99");
+        }
         if (amount.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("amount has more than two decimal places");
         }
@@ -68,7 +72,7 @@ public final class Spayd {
             throw new IllegalArgumentException("variable symbol is not 1 to 10 digits");
         }
         List<String> fields = new ArrayList<>();
-        fields.add("ACC:" + lettersAndDigits(iban));
+        fields.add("ACC:" + withoutSeparators(iban));
         // A plain decimal with two places and a dot, never grouped or in exponent form; exact after the check above.
         fields.add("AM:" + amount.setScale(2).toPlainString());
         fields.add("CC:" + currencyCode);
@@ -90,16 +94,23 @@ public final class Spayd {
         return spd;
     }
 
-    /** Uppercase ASCII letters and digits only: what a pasted IBAN keeps of its spaces, dashes and zero-width marks. */
-    private static String lettersAndDigits(String value) {
+    /**
+     * A pasted IBAN without its separators: whitespace of any kind, dashes and zero-width marks. Everything else stays,
+     * the {@code +} before a BIC included, so a stray character fails the check rather than shift the digits.
+     */
+    private static String withoutSeparators(String value) {
         StringBuilder kept = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c < 128 && Character.isLetterOrDigit(c)) {
-                kept.append(Character.toUpperCase(c));
+            int type = Character.getType(c);
+            if (!Character.isWhitespace(c)
+                    && !Character.isSpaceChar(c)
+                    && type != Character.DASH_PUNCTUATION
+                    && type != Character.FORMAT) {
+                kept.append(c);
             }
         }
-        return kept.toString();
+        return kept.toString().toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -112,7 +123,9 @@ public final class Spayd {
      * ASCII base, such as {@code Ł}, is dropped.
      */
     private static String toMessage(String text) {
-        String plain = MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD))
+        // NFKD, so a full-width letter, a ligature or m² keeps its ASCII form; the fraction slash in ½ becomes a slash.
+        String plain = MARKS.matcher(
+                        Normalizer.normalize(text, Normalizer.Form.NFKD).replace('\u2044', '/'))
                 .replaceAll("")
                 .toUpperCase(Locale.ROOT);
         StringBuilder kept = new StringBuilder(plain.length());
@@ -152,15 +165,16 @@ public final class Spayd {
     /**
      * The QR code as a PNG, at error correction level M, which the spec asks for in print.
      *
-     * <p>No character set hint: ISO-8859-1 is already QR's default for byte mode, and naming it makes ZXing write an
-     * ECI header that changes no byte and that every reader then has to handle.
+     * <p>ASCII only, and no character set hint. Without an ECI header a reader guesses the encoding of anything past
+     * ASCII, and ZXing's own guesses UTF-8 for {@code ÀÉÍÓ}; with one, every bank app would have to handle it. Every
+     * string {@link #build} returns is ASCII.
      *
-     * @throws IllegalArgumentException when {@code spd} holds a character ISO-8859-1 cannot carry, which ZXing would
-     *     otherwise print as {@code ?}, or {@code size} is not positive
+     * @throws IllegalArgumentException when {@code spd} holds anything but printable ASCII, or {@code size} is not
+     *     positive
      */
     public static byte[] png(String spd, int size) {
-        if (!StandardCharsets.ISO_8859_1.newEncoder().canEncode(spd)) {
-            throw new IllegalArgumentException("not ISO-8859-1, the QR code would not read back as this string");
+        if (!spd.chars().allMatch(c -> c >= 0x20 && c <= 0x7E)) {
+            throw new IllegalArgumentException("not printable ASCII, a reader may not read it back as this string");
         }
         if (size < 1) {
             throw new IllegalArgumentException("size is not positive");
@@ -202,6 +216,7 @@ public final class Spayd {
     }
 
     private static final int MAX_MESSAGE = 60;
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999.99");
     private static final int DEFAULT_SIZE = 320;
     private static final int BLACK = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;

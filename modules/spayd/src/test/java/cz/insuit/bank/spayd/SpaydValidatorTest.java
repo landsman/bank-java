@@ -41,7 +41,7 @@ class SpaydValidatorTest {
                 "SPD*1.0*ACC:CZ7603000000000076327632*X-PER:31                   | X-PER: not 0 to 30 days",
                 "SPD*1.0*ACC:CZ7603000000000076327632*X-PER:+5                   | X-PER: not up to 2 digits",
                 "SPD*1.0*ACC:CZ7603000000000076327632*NT:S                       | NT: not P or E",
-                "SPD*1.0*ACC:CZ7603000000000076327632*FOO:1                      | FOO: unknown key",
+                "SPD*1.0*ACC:CZ7603000000000076327632*FOO:1                      | field 2: unknown key",
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:1*AM:2                  | AM appears twice",
                 "SPD*1.0*ACC:CZ7603000000000076327632*MSG:                       | MSG is empty",
                 "SPD*1.0*ACC:CZ7603000000000076327632*MSG: X                     | MSG has whitespace around its value",
@@ -60,6 +60,9 @@ class SpaydValidatorTest {
         for (String spd : List.of(
                 "SPD*1.0*CZ7603000000000076327632",
                 "SPD*1.0*acc:CZ7603000000000076327632",
+                "SPD*1.0*ACC:CZ6508000000192000145399*CZ7603000000000076327632:X",
+                "SPD*1.0*ACC:CZ6508000000192000145399*CZ7603000000000076327632:",
+                "SPD*1.0*ACC:CZ6508000000192000145399*CZ7603000000000076327632:X*CZ7603000000000076327632:X",
                 "SPD*1.0*ACC:CZ7603000000000076327632+19-2000145399/0800")) {
             for (String problem : SpaydValidator.problems(spd)) {
                 assertFalse(problem.contains("2000145399") || problem.contains("76327632"), problem);
@@ -72,6 +75,7 @@ class SpaydValidatorTest {
         String acc = "SPD*1.0*ACC:CZ7603000000000076327632*MSG:";
         assertEquals(List.of("MSG has whitespace around its value"), SpaydValidator.problems(acc + "A\u00A0"));
         assertEquals(List.of("MSG has a control character"), SpaydValidator.problems(acc + "A\nB"));
+        assertEquals(List.of("MSG has a control character"), SpaydValidator.problems(acc + "A\u0085B"));
     }
 
     @Test
