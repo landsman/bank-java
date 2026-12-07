@@ -1,7 +1,6 @@
 # Installing
 
-One jar, on [Maven Central](https://central.sonatype.com/artifact/cz.insuit/bank-notifications), so no repository
-block or token is needed:
+Two jars on this repository's [GitHub Packages](https://github.com/landsman?tab=packages&repo_name=bank-java):
 
 | Artifact | For |
 |----------|-----|
@@ -10,32 +9,56 @@ block or token is needed:
 
 Both need Java 21 or newer. `bank-notifications` brings Jakarta Mail, Angus Mail, Apache James jDKIM, dnsjava, jsoup and JSpecify with it.
 
+**GitHub Packages asks for a token even for a public package.** A personal access token (classic) with the
+`read:packages` scope is enough; keep it out of the build file.
+
 ## Gradle
 
 ```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.pkg.github.com/landsman/bank-java")
+        credentials {
+            username = providers.gradleProperty("gpr.user").get()
+            password = providers.gradleProperty("gpr.key").get()
+        }
+    }
+}
+
 dependencies {
-    implementation("cz.insuit:bank-notifications:0.1.5")
+    implementation("cz.insuit:bank-notifications:0.1.7")
 }
 ```
+
+with `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`, not in the project.
 
 ## Maven
 
 ```xml
+<repositories>
+    <repository>
+        <id>github-bank-java</id>
+        <url>https://maven.pkg.github.com/landsman/bank-java</url>
+    </repository>
+</repositories>
+
 <dependency>
     <groupId>cz.insuit</groupId>
     <artifactId>bank-notifications</artifactId>
-    <version>0.1.5</version>
+    <version>0.1.7</version>
 </dependency>
 ```
 
-## GitHub Packages
+and in `~/.m2/settings.xml` a `<server>` with the same `id`, your GitHub user and the token.
 
-Every release from 0.1.7 is on this repository's
-[GitHub Packages](https://github.com/landsman?tab=packages&repo_name=bank-java) too, the same signed jars, as a second
-source should Central ever be out of reach; 0.1.4 and earlier are only there, 0.1.5 and 0.1.6 only on Central. It asks
-for a token with the `read:packages` scope even for a public package. The
-[previous version of this page](https://github.com/landsman/bank-java/blob/0fa0280/.docs/install.md) shows the
-repository block that needs.
+## Which registry has which version
+
+| Versions | Where |
+|----------|-------|
+| up to 0.1.4 | GitHub Packages |
+| 0.1.5, 0.1.6 | [Maven Central](https://central.sonatype.com/artifact/cz.insuit/bank-notifications) only, no token needed |
+| 0.1.7 on | GitHub Packages; Central stopped while this project is over its monthly release size |
 
 ## Snapshots
 
