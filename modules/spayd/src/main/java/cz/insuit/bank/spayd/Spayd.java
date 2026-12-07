@@ -194,7 +194,10 @@ public final class Spayd {
             throw new IllegalArgumentException("size is not positive");
         }
         Map<EncodeHintType, Object> hints =
-                Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1);
+                // No MARGIN: ZXing's default is the 4-module quiet zone the QR standard asks for, which spayd-java
+                // keeps
+                // too. A narrower one fails to scan next to text or on a dark background.
+                Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         try {
             BitMatrix matrix = new QRCodeWriter().encode(spd, BarcodeFormat.QR_CODE, size, size, hints);
             // Drawn here rather than by zxing:javase, whose MatrixToImageWriter is this loop and which would bring a

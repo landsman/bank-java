@@ -12,6 +12,7 @@ import com.google.zxing.Result;
 import com.google.zxing.ResultMetadataType;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -219,6 +220,38 @@ class SpaydTest {
         assertEquals(spd, result.getText());
         // ]Q1 is a QR code without ECI; ]Q2 would mean one was written.
         assertEquals("]Q1", result.getResultMetadata().get(ResultMetadataType.SYMBOLOGY_IDENTIFIER));
+    }
+
+    @Test
+    void theQuietZoneIsFourModules() throws Exception {
+        var image = ImageIO.read(
+                new ByteArrayInputStream(Spayd.png(Spayd.build(IBAN, BigDecimal.ONE, "CZK", "1234567890", "Kavarna"))));
+        // The top-left finder pattern starts the first black row: 7 modules of black, after the quiet zone.
+        int top = 0;
+        while (firstBlack(image, top) < 0) {
+            top++;
+        }
+        int left = firstBlack(image, top);
+        int run = 0;
+        while (isBlack(image, left + run, top)) {
+            run++;
+        }
+        // At least 4: ZXing adds what is left over when the size does not divide into whole modules.
+        assertTrue(left >= 4 * run / 7, left + " px of quiet zone, a module is " + run / 7.0);
+        assertEquals(left, top);
+    }
+
+    private static int firstBlack(BufferedImage image, int y) {
+        for (int x = 0; x < image.getWidth(); x++) {
+            if (isBlack(image, x, y)) {
+                return x;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isBlack(BufferedImage image, int x, int y) {
+        return (image.getRGB(x, y) & 0xFFFFFF) == 0;
     }
 
     @Test
