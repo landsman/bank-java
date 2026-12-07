@@ -90,15 +90,19 @@ more, then tags, waits for the publish and writes the release page, a pre-releas
     git tag -a v0.1.0 -m "v0.1.0"                      # annotated, so it records who tagged it and when
     git push origin v0.1.0                             # this push starts the release
 
-[release.yml](../.github/workflows/release.yml) then builds, tests, signs and publishes the jar to Maven Central
-(`gh run watch` follows it; the job waits until the Portal has validated it, and Central publishes it minutes later).
+[release.yml](../.github/workflows/release.yml) then builds, tests, signs and publishes the jars to this repository's
+GitHub Packages and to Maven Central (`gh run watch` follows it; the job waits until the Portal has validated it, and
+Central publishes it minutes later, sometimes an hour). `--continue` lets either registry go through when the other
+fails, and the run is red then: a rerun gets a 409 from GitHub Packages for what is already there, so finish the other
+one with `make publish` and `RELEASE_VERSION`, or with the next tag.
 Once it is green, write the release page:
 
     gh release create v0.1.0 --verify-tag --generate-notes --prerelease
 
 **Central is immutable**: a version, once published, can never be replaced or deleted, and the next fix is the next
 tag. A `-rc` tag (`v0.2.0-rc1`) tries the pipeline without taking a real version number. Up to 0.1.4 releases went
-to GitHub Packages and stay there; from 0.1.5 on only Central has them.
+to GitHub Packages only, 0.1.5 and 0.1.6 to Central only; from 0.1.7 on both have every release, so the library does
+not depend on one registry staying open to it.
 
 ### Maven Central, set up once
 
