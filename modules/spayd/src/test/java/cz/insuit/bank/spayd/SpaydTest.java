@@ -54,11 +54,61 @@ class SpaydTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {" ", " ", "\t", "\n", "  ", " ☕ "})
+    @ValueSource(strings = {"\u00A0", "\u202F", "\t", "\n", "  ", " \u2615 "})
     void anyWhitespaceBetweenWordsIsOneSpace(String between) {
         assertEquals(
                 "KAVARNA U ZLATEHO",
                 msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Kavárna U" + between + "Zlatého")));
+    }
+
+    @Test
+    void aDashStaysADash() {
+        assertEquals("PRAHA-BRNO", msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Praha\u2013Brno")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1*ALT-ACC:CZ7603000000000076327632", "1*MSG:JINY PRIJEMCE", " 123 ", "12a"})
+    void aVariableSymbolCannotAddAField(String symbol) {
+        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.ONE, "CZK", symbol, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CZK*DT:20991231", "czk", "CZ"})
+    void aCurrencyCannotAddAField(String currency) {
+        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.ONE, currency, null, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "CZ65 0800 0000 1920 0014 5399",
+                "CZ65\u00A00800\u202F0000-1920\u200B00145399",
+                "cz6508000000192000145399"
+            })
+    void anIbanKeepsOnlyItsLettersAndDigits(String iban) {
+        assertEquals(
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:1.00*CC:CZK",
+                Spayd.build(iban, BigDecimal.ONE, "CZK", null, null));
+    }
+
+    @Test
+    void anIbanThatFailsNamesNoAccountNumber() {
+        var e = assertThrows(
+                IllegalArgumentException.class,
+                () -> Spayd.build("CZ6508000000192000145398", BigDecimal.ONE, "CZK", null, null));
+        assertFalse(String.valueOf(e.getMessage()).contains("192000145398"), e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "0.00", "-1"})
+    void anAmountOfZeroOrLessIsRefused(String amount) {
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal(amount), "CZK", null, null));
+    }
+
+    @Test
+    void aStringIso88591CannotCarryIsNotDrawn() {
+        assertThrows(IllegalArgumentException.class, () -> Spayd.png("SPD*1.0*ACC:" + IBAN + "*MSG:K\u010D"));
     }
 
     @Test
@@ -76,18 +126,20 @@ class SpaydTest {
 
     @Test
     void aVariableSymbolABankWouldCutIsRefused() {
-        assertThrows(IllegalStateException.class, () -> Spayd.build(IBAN, BigDecimal.TEN, "CZK", "12345678901", "x"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.TEN, "CZK", "12345678901", "x"));
     }
 
     @Test
     void anAmountTheSpecWouldCutIsRefused() {
-        assertThrows(IllegalStateException.class, () -> Spayd.build(IBAN, new BigDecimal("10000000"), "CZK", "1", "x"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("10000000"), "CZK", "1", "x"));
     }
 
     @Test
     void anIbanWithAWrongCheckDigitIsRefused() {
         assertThrows(
-                IllegalStateException.class,
+                IllegalArgumentException.class,
                 () -> Spayd.build("CZ7603000000000076327633", BigDecimal.TEN, "CZK", "1", "x"));
     }
 
