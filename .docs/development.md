@@ -6,7 +6,8 @@
 It also fails when a module declares a dependency it does not use, or uses one it only gets transitively. What to
 change is in `build/reports/dependency-analysis/build-health-report.txt`.
 
-What ships is in [modules/](../modules): `bank-notifications`. Its code is split by what it is for, each kind in its own
+What ships is in [modules/](../modules): `bank-notifications`, and `spayd`, two classes in `cz.insuit.bank.spayd`
+([printing a QR Platba](spayd.md)). The first one's code is split by what it is for, each kind in its own
 source folder but all in the package `cz.insuit.bank.notification`, so nothing internal has to become public:
 
 | Folder | Holds | Visible to callers |
@@ -19,7 +20,7 @@ source folder but all in the package `cz.insuit.bank.notification`, so nothing i
 A bank's parser knows its template and nothing else: no MIME, no DKIM, no deduplication. Projects that use the library
 the way a caller's build would, on Spring Boot 3 and 4 and from Kotlin, are in [testing/](../testing/README.md).
 
-`make lock` rewrites `modules/bank-notifications/gradle.lockfile` after a dependency changes; the weekly vulnerability
+`make lock` rewrites each module's `gradle.lockfile` after a dependency changes; the weekly vulnerability
 scan in `security.yml` reads it, and the build fails when it drifts from what ships.
 
 ## Adding a bank

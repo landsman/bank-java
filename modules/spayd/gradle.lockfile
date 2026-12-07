@@ -1,0 +1,7 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :modules:spayd:dependencies --write-locks
+com.google.zxing:core:3.5.4=runtimeClasspath
+org.jspecify:jspecify:1.0.1=runtimeClasspath
+empty=
