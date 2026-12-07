@@ -28,27 +28,28 @@ class SpaydTest {
     void buildsACanonicalString() {
         assertEquals(
                 "SPD*1.0*ACC:CZ6508000000192000145399*AM:450.00*CC:CZK*X-VS:1234567890*MSG:KAVARNA NAMESTI",
-                Spayd.build(IBAN, new BigDecimal("450"), "1234567890", "Kavarna Namesti"));
+                Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Kavarna Namesti"));
     }
 
     @Test
     void amountHasTwoDecimalPlaces() {
-        assertTrue(Spayd.build(IBAN, new BigDecimal("12.5"), "1", "x").contains("*AM:12.50*"));
+        assertTrue(Spayd.build(IBAN, new BigDecimal("12.5"), "CZK", "1", "x").contains("*AM:12.50*"));
     }
 
     @Test
     void anAmountWithAThirdDecimalIsRefusedNotRounded() {
-        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("12.345"), "1", "x"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("12.345"), "CZK", "1", "x"));
     }
 
     @Test
     void trailingZerosPastTwoPlacesAreNotAThirdDecimal() {
-        assertTrue(Spayd.build(IBAN, new BigDecimal("12.500"), "1", "x").contains("*AM:12.50*"));
+        assertTrue(Spayd.build(IBAN, new BigDecimal("12.500"), "CZK", "1", "x").contains("*AM:12.50*"));
     }
 
     @Test
     void messageLosesDiacriticsDelimitersAndNonAscii() {
-        String spd = Spayd.build(IBAN, BigDecimal.TEN, "42", "Kavárna* Náměstí ☕");
+        String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", "42", "Kavárna* Náměstí ☕");
         assertEquals("KAVARNA NAMESTI", msg(spd));
     }
 
@@ -56,18 +57,25 @@ class SpaydTest {
     @ValueSource(strings = {"\u00A0", "\u202F", "\t", "\n", "  ", " \u2615 "})
     void anyWhitespaceBetweenWordsIsOneSpace(String between) {
         assertEquals(
-                "KAVARNA U ZLATEHO", msg(Spayd.build(IBAN, BigDecimal.ONE, null, "Kavárna U" + between + "Zlatého")));
+                "KAVARNA U ZLATEHO",
+                msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Kavárna U" + between + "Zlatého")));
     }
 
     @Test
     void aDashStaysADash() {
-        assertEquals("PRAHA-BRNO", msg(Spayd.build(IBAN, BigDecimal.ONE, null, "Praha\u2013Brno")));
+        assertEquals("PRAHA-BRNO", msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Praha\u2013Brno")));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"1*ALT-ACC:CZ7603000000000076327632", "1*MSG:JINY PRIJEMCE", " 123 ", "12a"})
     void aVariableSymbolCannotAddAField(String symbol) {
-        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.ONE, symbol, null));
+        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.ONE, "CZK", symbol, null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CZK*DT:20991231", "czk", "CZ"})
+    void aCurrencyCannotAddAField(String currency) {
+        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.ONE, currency, null, null));
     }
 
     @ParameterizedTest
@@ -79,21 +87,23 @@ class SpaydTest {
             })
     void anIbanKeepsOnlyItsLettersAndDigits(String iban) {
         assertEquals(
-                "SPD*1.0*ACC:CZ6508000000192000145399*AM:1.00*CC:CZK", Spayd.build(iban, BigDecimal.ONE, null, null));
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:1.00*CC:CZK",
+                Spayd.build(iban, BigDecimal.ONE, "CZK", null, null));
     }
 
     @Test
     void anIbanThatFailsNamesNoAccountNumber() {
         var e = assertThrows(
                 IllegalArgumentException.class,
-                () -> Spayd.build("CZ6508000000192000145398", BigDecimal.ONE, null, null));
+                () -> Spayd.build("CZ6508000000192000145398", BigDecimal.ONE, "CZK", null, null));
         assertFalse(String.valueOf(e.getMessage()).contains("192000145398"), e.getMessage());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "0.00", "-1"})
     void anAmountOfZeroOrLessIsRefused(String amount) {
-        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal(amount), null, null));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal(amount), "CZK", null, null));
     }
 
     @Test
@@ -106,40 +116,43 @@ class SpaydTest {
         String name = "Kavárna a pražírna U Zlatého kohouta na Malostranském náměstí v Praze";
         assertEquals(
                 "KAVARNA A PRAZIRNA U ZLATEHO KOHOUTA NA MALOSTRANSKEM",
-                msg(Spayd.build(IBAN, BigDecimal.ONE, null, name)));
+                msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, name)));
     }
 
     @Test
     void oneWordOverSixtyIsCutAtSixty() {
-        assertEquals("A".repeat(60), msg(Spayd.build(IBAN, BigDecimal.ONE, null, "A".repeat(70))));
+        assertEquals("A".repeat(60), msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "A".repeat(70))));
     }
 
     @Test
     void aVariableSymbolABankWouldCutIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.TEN, "12345678901", "x"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, BigDecimal.TEN, "CZK", "12345678901", "x"));
     }
 
     @Test
     void anAmountTheSpecWouldCutIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("10000000"), "1", "x"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Spayd.build(IBAN, new BigDecimal("10000000"), "CZK", "1", "x"));
     }
 
     @Test
     void anIbanWithAWrongCheckDigitIsRefused() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Spayd.build("CZ7603000000000076327633", BigDecimal.TEN, "1", "x"));
+                () -> Spayd.build("CZ7603000000000076327633", BigDecimal.TEN, "CZK", "1", "x"));
     }
 
     @Test
     void blankSymbolAndMessageAreOmitted() {
         assertEquals(
-                "SPD*1.0*ACC:CZ6508000000192000145399*AM:10.00*CC:CZK", Spayd.build(IBAN, BigDecimal.TEN, " ", ""));
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:10.00*CC:CZK",
+                Spayd.build(IBAN, BigDecimal.TEN, "CZK", " ", ""));
     }
 
     @Test
     void theQrCodeReadsBackAsTheStringAtLevelM() throws Exception {
-        String spd = Spayd.build(IBAN, new BigDecimal("450"), "1234567890", "Kavárna");
+        String spd = Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Kavárna");
         Result result = decode(Spayd.png(spd));
         assertEquals(spd, result.getText());
         assertEquals("M", result.getResultMetadata().get(ResultMetadataType.ERROR_CORRECTION_LEVEL));
@@ -147,7 +160,7 @@ class SpaydTest {
 
     @Test
     void aMessageInByteModeCarriesNoEciHeader() throws Exception {
-        String spd = Spayd.build(IBAN, new BigDecimal("450"), "1234567890", "Café & Co, s.r.o.");
+        String spd = Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Café & Co, s.r.o.");
         Result result = decode(Spayd.png(spd));
         assertEquals(spd, result.getText());
         // ]Q1 is a QR code without ECI; ]Q2 would mean one was written.
@@ -156,7 +169,7 @@ class SpaydTest {
 
     @Test
     void theDataUriIsThePng() {
-        String spd = Spayd.build(IBAN, BigDecimal.TEN, null, null);
+        String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", null, null);
         assertTrue(Spayd.pngDataUri(spd).startsWith("data:image/png;base64,iVBOR"));
         assertFalse(spd.contains("MSG"));
     }

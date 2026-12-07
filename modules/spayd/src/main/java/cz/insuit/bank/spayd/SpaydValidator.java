@@ -8,6 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Currency;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -80,7 +81,7 @@ public final class SpaydValidator {
             case "ACC" -> accountProblem(value);
             case "ALT-ACC" -> altAccountsProblem(value);
             case "AM" -> AMOUNT.matcher(value).matches() ? null : "not an amount up to 9999999.99";
-            case "CC" -> value.equals("CZK") ? null : "not CZK, the only currency every Czech bank reads";
+            case "CC" -> CURRENCY.matcher(value).matches() && isCurrency(value) ? null : "not an ISO 4217 code";
             case "RF" -> digits(value, 16);
             case "RN" -> longerThan(value, 35);
             case "DT" -> isDate(value) ? null : "not a YYYYMMDD date";
@@ -180,6 +181,15 @@ public final class SpaydValidator {
         return c <= 0x20 || c == 0xA0;
     }
 
+    private static boolean isCurrency(String code) {
+        try {
+            Currency.getInstance(code);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     private static boolean isDate(String value) {
         if (value.length() != 8) {
             return false;
@@ -197,6 +207,7 @@ public final class SpaydValidator {
             DateTimeFormatter.ofPattern("uuuuMMdd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
     private static final Pattern KEY = Pattern.compile("[A-Z][A-Z0-9-]*");
     private static final Pattern AMOUNT = Pattern.compile("\\d{1,7}(\\.\\d{1,2})?");
+    private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
     private static final Pattern CRC = Pattern.compile("[0-9A-F]{8}");
     private static final Pattern IBAN = Pattern.compile("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}");
     private static final Pattern BIC = Pattern.compile("[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?");
