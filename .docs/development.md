@@ -91,10 +91,12 @@ more, then tags, waits for the publish and writes the release page, a pre-releas
     git push origin v0.1.0                             # this push starts the release
 
 [release.yml](../.github/workflows/release.yml) then builds, tests, signs and publishes the jars to this repository's
-GitHub Packages (`gh run watch` follows it). **Not to Maven Central** while the project is over Central's monthly
-release size: the Central setup below stays in the build, and adding `publishToMavenCentral` back to `make publish`
-and the Portal token back to `release.yml` resumes it. GitHub Packages refuses a version it has (409), so a release
-that failed halfway is finished with the next tag.
+GitHub Packages, Maven Central or both: **`PUBLISH_TO` in the Makefile** says which (`github`, `central`, `both`), and
+`release.yml` passes the tokens for both, so switching is that one line. It is `github` while the project is over
+Central's monthly release size. `gh run watch` follows the run; with Central, the job waits until the Portal has
+validated the deployment, and Central publishes it minutes later, sometimes an hour. With `both`, one registry
+refusing does not stop the other and the run is red; GitHub Packages refuses a version it has (409), so finish the
+other one with `make publish PUBLISH_TO=central RELEASE_VERSION=…` or with the next tag.
 Once it is green, write the release page:
 
     gh release create v0.1.0 --verify-tag --generate-notes --prerelease

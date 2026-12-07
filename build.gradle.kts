@@ -70,8 +70,8 @@ subprojects {
             (options as StandardJavadocDocletOptions).addBooleanOption("-no-fonts", true)
         }
     }
-    // The POM, signing and the Central Portal set-up; Central is paused, see GitHubPackages below. .docs/development.md
-    // says how a release is cut.
+    // The POM, signing and the Central Portal set-up; PUBLISH_TO in the Makefile picks the registry, and
+    // .docs/development.md says how a release is cut.
     apply(plugin = "com.vanniktech.maven.publish")
     configure<MavenPublishBaseExtension> {
         // Released as soon as the Portal has validated it: the tag was the decision. The job waits for that validation,
@@ -108,8 +108,7 @@ subprojects {
             }
         }
     }
-    // Where a release goes: `make publish` runs this one only, while the project is over Central's monthly release size.
-    // The Central setup above stays, so resuming it is `publishToMavenCentral` back in `make publish`.
+    // The second registry. PUBLISH_TO in the Makefile picks which of the two a release goes to.
     configure<PublishingExtension> {
         repositories {
             maven {

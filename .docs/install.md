@@ -58,7 +58,7 @@ and in `~/.m2/settings.xml` a `<server>` with the same `id`, your GitHub user an
 |----------|-------|
 | up to 0.1.4 | GitHub Packages |
 | 0.1.5, 0.1.6 | [Maven Central](https://central.sonatype.com/artifact/cz.insuit/bank-notifications) only, no token needed |
-| 0.1.7 on | GitHub Packages; Central stopped while this project is over its monthly release size |
+| 0.1.7 on | GitHub Packages, while this project is over Central's monthly release size; Central again once it is not |
 
 ## Snapshots
 

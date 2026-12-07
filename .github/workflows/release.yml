@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write # the release goes to this repository's GitHub Packages
+      packages: write # for PUBLISH_TO github or both
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -29,8 +29,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: make publish
         env:
-          # The release signing key; .docs/development.md says where it comes from. No Central token: the release goes
-          # to GitHub Packages only while the project is over Central's monthly release size.
+          # The release signing key and the Central Portal token; .docs/development.md says where each comes from.
+          # PUBLISH_TO in the Makefile picks the registry, so the Central token is passed even while it is unused.
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_TOKEN_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_TOKEN_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
           ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
