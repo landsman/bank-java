@@ -1,6 +1,7 @@
 package cz.insuit.bank.spayd;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -29,9 +30,9 @@ class SpaydValidatorTest {
             quoteCharacter = '"',
             value = {
                 "SPD*1.0*AM:1.00                                                 | ACC is missing",
-                "QR*1.0*ACC:CZ7603000000000076327632                             | does not start with SPD*<version>*",
+                "QR*1.0*ACC:CZ7603000000000076327632                             | does not start with SPD*1.0*",
                 "SPD*1.0*ACC:CZ7603000000000076327633                            | ACC: not a valid IBAN",
-                "SPD*1.0*ACC:CZ7603000000000076327632+XX                         | ACC: 'XX' is not a BIC",
+                "SPD*1.0*ACC:CZ7603000000000076327632+XX                         | ACC: what follows + is not a BIC",
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:10000000.00             | AM: not an amount up to 9999999.99",
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:1,50                    | AM: not an amount up to 9999999.99",
                 "SPD*1.0*ACC:CZ7603000000000076327632*CC:XYZ                     | CC: not an ISO 4217 code",
@@ -44,13 +45,33 @@ class SpaydValidatorTest {
                 "SPD*1.0*ACC:CZ7603000000000076327632*AM:1*AM:2                  | AM appears twice",
                 "SPD*1.0*ACC:CZ7603000000000076327632*MSG:                       | MSG is empty",
                 "SPD*1.0*ACC:CZ7603000000000076327632*MSG: X                     | MSG has whitespace around its value",
-                "SPD*1.0*ACC:CZ7603000000000076327632**AM:1                      | '' is not KEY:value",
+                "SPD*9.9*ACC:CZ7603000000000076327632                            | does not start with SPD*1.0*",
+                "SPD*1.0*ACC:CZ7603000000000076327632**AM:1                      | field 2 is not KEY:value",
                 "SPD*1.0*ACC:CZ7603000000000076327632*CRC32:00000000             | CRC32 is 00000000, the content gives F29E99CC",
                 "SPD*1.0*ACC:CZ7603000000000076327632*CRC32:00000000*CRC32:00000000 | CRC32 appears twice",
                 "SPD*1.0*ACC:CZ7603000000000076327632*ALT-ACC:CZ7603000000000076327632,CZ7603000000000076327632,CZ7603000000000076327632,CZ7603000000000076327632 | ALT-ACC: longer than 93",
             })
     void namesWhatBreaksTheSpec(String spd, String problem) {
         assertEquals(List.of(problem), SpaydValidator.problems(spd.trim()));
+    }
+
+    @Test
+    void noMessageRepeatsAnAccountNumber() {
+        for (String spd : List.of(
+                "SPD*1.0*CZ7603000000000076327632",
+                "SPD*1.0*acc:CZ7603000000000076327632",
+                "SPD*1.0*ACC:CZ7603000000000076327632+19-2000145399/0800")) {
+            for (String problem : SpaydValidator.problems(spd)) {
+                assertFalse(problem.contains("2000145399") || problem.contains("76327632"), problem);
+            }
+        }
+    }
+
+    @Test
+    void aNoBreakSpaceAroundAValueAndAControlCharacterAreRefused() {
+        String acc = "SPD*1.0*ACC:CZ7603000000000076327632*MSG:";
+        assertEquals(List.of("MSG has whitespace around its value"), SpaydValidator.problems(acc + "A\u00A0"));
+        assertEquals(List.of("MSG has a control character"), SpaydValidator.problems(acc + "A\nB"));
     }
 
     @Test

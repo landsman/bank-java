@@ -36,25 +36,27 @@ public final class SpaydValidator {
         }
         String body = spd.endsWith("*") ? spd.substring(0, spd.length() - 1) : spd;
         List<String> parts = List.of(body.split("\\*", -1));
-        if (parts.size() < 2
-                || !parts.get(0).equals("SPD")
-                || !VERSION.matcher(parts.get(1)).matches()) {
-            return List.of("does not start with SPD*<version>*");
+        if (parts.size() < 2 || !parts.get(0).equals("SPD") || !parts.get(1).equals("1.0")) {
+            return List.of("does not start with SPD*1.0*");
         }
         List<String> problems = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (String field : parts.subList(2, parts.size())) {
+        for (int i = 2; i < parts.size(); i++) {
+            String field = parts.get(i);
             int colon = field.indexOf(':');
             String key = colon < 0 ? "" : field.substring(0, colon);
             String value = colon < 0 ? "" : field.substring(colon + 1);
             if (!KEY.matcher(key).matches()) {
-                problems.add("'" + field + "' is not KEY:value");
+                // Not the field itself: a malformed one may be an account number, and this goes to a log line.
+                problems.add("field " + (i - 1) + " is not KEY:value");
             } else if (!seen.add(key)) {
                 problems.add(key + " appears twice");
             } else if (value.isEmpty()) {
                 problems.add(key + " is empty");
-            } else if (!value.equals(value.trim())) {
+            } else if (isSpace(value.charAt(0)) || isSpace(value.charAt(value.length() - 1))) {
                 problems.add(key + " has whitespace around its value");
+            } else if (value.chars().anyMatch(c -> c < 0x20 || c == 0x7F)) {
+                problems.add(key + " has a control character");
             } else {
                 String problem = fieldProblem(key, value);
                 if (problem != null) {
@@ -112,7 +114,7 @@ public final class SpaydValidator {
             return "not a valid IBAN";
         }
         if (plus >= 0 && !BIC.matcher(bic).matches()) {
-            return "'" + bic + "' is not a BIC";
+            return "what follows + is not a BIC";
         }
         return null;
     }
@@ -174,6 +176,11 @@ public final class SpaydValidator {
         return value.length() > max ? "longer than " + max : null;
     }
 
+    /** A space the spec's "no whitespace around a value" means, the no-break space ISO-8859-1 carries included. */
+    private static boolean isSpace(char c) {
+        return c <= 0x20 || c == 0xA0;
+    }
+
     private static boolean isCurrency(String code) {
         try {
             Currency.getInstance(code);
@@ -198,7 +205,6 @@ public final class SpaydValidator {
     // STRICT, so 20250231 is refused rather than read as the last day of February.
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("uuuuMMdd", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
-    private static final Pattern VERSION = Pattern.compile("\\d+\\.\\d+");
     private static final Pattern KEY = Pattern.compile("[A-Z][A-Z0-9-]*");
     private static final Pattern AMOUNT = Pattern.compile("\\d{1,7}(\\.\\d{1,2})?");
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
