@@ -1,0 +1,146 @@
+package cz.insuit.bank.qr;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * QR Platba: the SPAYD 1.0 string a Czech banking app reads to pre-fill a bank transfer, and the QR code that carries
+ * it. The format is in {@code .docs/spayd.md}.
+ *
+ * <p>Every string {@link #build} returns has passed {@link SpaydValidator}. A bank app cuts an over-long value and
+ * carries on, so a string we got wrong would be a payment that never matches its order; it throws here instead of
+ * being printed.
+ */
+public final class Spayd {
+
+    /**
+     * A SPAYD string for a transfer.
+     *
+     * @param iban the payee's IBAN; spaces are dropped
+     * @param amount the amount, written with two decimal places
+     * @param currencyCode ISO 4217, {@code CZK} for a payment every Czech bank reads
+     * @param variableSymbol up to 10 digits, or {@code null} or blank for none
+     * @param message the payee name or text for the payer's statement, cut to what every bank shows the same way, or
+     *     {@code null} for none
+     * @throws IllegalStateException when the result would break the spec, such as a variable symbol of 11 digits
+     */
+    public static String build(
+            String iban,
+            BigDecimal amount,
+            String currencyCode,
+            @Nullable String variableSymbol,
+            @Nullable String message) {
+        List<String> fields = new ArrayList<>();
+        fields.add("ACC:" + iban.replace(" ", "").toUpperCase(Locale.ROOT));
+        // A plain decimal with two places and a dot, never grouped or in exponent form.
+        fields.add("AM:" + amount.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        fields.add("CC:" + currencyCode);
+        if (variableSymbol != null && !variableSymbol.isBlank()) {
+            fields.add("X-VS:" + variableSymbol);
+        }
+        if (message != null) {
+            String text = toMessage(message);
+            if (!text.isBlank()) {
+                fields.add("MSG:" + text);
+            }
+        }
+        String spd = "SPD*1.0*" + String.join("*", fields);
+        List<String> problems = SpaydValidator.problems(spd);
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("QR Platba string breaks the SPAYD spec: " + String.join("; ", problems));
+        }
+        return spd;
+    }
+
+    /**
+     * Free text cut down to what every bank app shows the same way: no diacritics, uppercase ASCII, no {@code *} (the
+     * separator) or {@code %} (the escape), 60 characters, cut at a word. Uppercase also keeps the QR code in its
+     * denser alphanumeric mode, unless the text holds anything else, such as {@code ,} or {@code &}.
+     */
+    private static String toMessage(String text) {
+        String plain = MARKS.matcher(Normalizer.normalize(text, Normalizer.Form.NFD))
+                .replaceAll("")
+                .toUpperCase(Locale.ROOT);
+        StringBuilder kept = new StringBuilder(plain.length());
+        for (int i = 0; i < plain.length(); i++) {
+            char c = plain.charAt(i);
+            if (c >= 0x20 && c <= 0x7E && c != '*' && c != '%') {
+                kept.append(c);
+            }
+        }
+        return cutAtWord(kept.toString()).trim();
+    }
+
+    /**
+     * Over {@link #MAX_MESSAGE}, cut at the last space that fits, so a name does not end mid-word; a single word that
+     * long is cut where it must be.
+     */
+    private static String cutAtWord(String text) {
+        if (text.length() <= MAX_MESSAGE) {
+            return text;
+        }
+        int space = text.substring(0, MAX_MESSAGE + 1).lastIndexOf(' ');
+        return space > 0 ? text.substring(0, space) : text.substring(0, MAX_MESSAGE);
+    }
+
+    /** As {@link #png(String, int)}, 320 pixels square. */
+    public static byte[] png(String spd) {
+        return png(spd, DEFAULT_SIZE);
+    }
+
+    /**
+     * The QR code as a PNG, at error correction level M, which the spec asks for in print.
+     *
+     * <p>No character set hint: ISO-8859-1 is already QR's default for byte mode, and naming it makes ZXing write an
+     * ECI header that changes no byte and that every reader then has to handle.
+     */
+    public static byte[] png(String spd, int size) {
+        Map<EncodeHintType, Object> hints =
+                Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1);
+        try {
+            BitMatrix matrix = new QRCodeWriter().encode(spd, BarcodeFormat.QR_CODE, size, size, hints);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            MatrixToImageWriter.writeToStream(matrix, "PNG", out);
+            return out.toByteArray();
+        } catch (WriterException e) {
+            // Only a string too long for any QR code gets here; one build returned never is.
+            throw new IllegalArgumentException("does not fit a QR code", e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** As {@link #pngDataUri(String, int)}, 320 pixels square. */
+    public static String pngDataUri(String spd) {
+        return pngDataUri(spd, DEFAULT_SIZE);
+    }
+
+    /** {@link #png} as a {@code data:} URI for an {@code <img>}, so the page makes no request of its own for it. */
+    public static String pngDataUri(String spd, int size) {
+        return "data:image/png;base64," + Base64.getEncoder().encodeToString(png(spd, size));
+    }
+
+    private static final int MAX_MESSAGE = 60;
+    private static final int DEFAULT_SIZE = 320;
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
+
+    private Spayd() {}
+}

@@ -1,0 +1,117 @@
+package cz.insuit.bank.qr;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
+import com.google.zxing.MultiFormatReader;
+import com.google.zxing.Result;
+import com.google.zxing.ResultMetadataType;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+
+class SpaydTest {
+
+    private static final String IBAN = "CZ6508000000192000145399";
+
+    @Test
+    void buildsACanonicalString() {
+        assertEquals(
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:450.00*CC:CZK*X-VS:1234567890*MSG:KAVARNA NAMESTI",
+                Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Kavarna Namesti"));
+    }
+
+    @Test
+    void amountHasTwoDecimalPlaces() {
+        assertTrue(Spayd.build(IBAN, new BigDecimal("12.5"), "CZK", "1", "x").contains("*AM:12.50*"));
+    }
+
+    @Test
+    void messageLosesDiacriticsDelimitersAndNonAscii() {
+        String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", "42", "Kavárna* Náměstí ☕");
+        assertEquals("KAVARNA NAMESTI", msg(spd));
+    }
+
+    @Test
+    void aLongMessageIsCutAtTheLastWordThatFits() {
+        String name = "Kavárna a pražírna U Zlatého kohouta na Malostranském náměstí v Praze";
+        assertEquals(
+                "KAVARNA A PRAZIRNA U ZLATEHO KOHOUTA NA MALOSTRANSKEM",
+                msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, name)));
+    }
+
+    @Test
+    void oneWordOverSixtyIsCutAtSixty() {
+        assertEquals("A".repeat(60), msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "A".repeat(70))));
+    }
+
+    @Test
+    void aVariableSymbolABankWouldCutIsRefused() {
+        assertThrows(IllegalStateException.class, () -> Spayd.build(IBAN, BigDecimal.TEN, "CZK", "12345678901", "x"));
+    }
+
+    @Test
+    void anAmountTheSpecWouldCutIsRefused() {
+        assertThrows(IllegalStateException.class, () -> Spayd.build(IBAN, new BigDecimal("10000000"), "CZK", "1", "x"));
+    }
+
+    @Test
+    void anIbanWithAWrongCheckDigitIsRefused() {
+        assertThrows(
+                IllegalStateException.class,
+                () -> Spayd.build("CZ7603000000000076327633", BigDecimal.TEN, "CZK", "1", "x"));
+    }
+
+    @Test
+    void blankSymbolAndMessageAreOmitted() {
+        assertEquals(
+                "SPD*1.0*ACC:CZ6508000000192000145399*AM:10.00*CC:CZK",
+                Spayd.build(IBAN, BigDecimal.TEN, "CZK", " ", ""));
+    }
+
+    @Test
+    void theQrCodeReadsBackAsTheStringAtLevelM() throws Exception {
+        String spd = Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Kavárna");
+        Result result = decode(Spayd.png(spd));
+        assertEquals(spd, result.getText());
+        assertEquals("M", result.getResultMetadata().get(ResultMetadataType.ERROR_CORRECTION_LEVEL));
+    }
+
+    @Test
+    void aMessageInByteModeCarriesNoEciHeader() throws Exception {
+        String spd = Spayd.build(IBAN, new BigDecimal("450"), "CZK", "1234567890", "Café & Co, s.r.o.");
+        Result result = decode(Spayd.png(spd));
+        assertEquals(spd, result.getText());
+        // ]Q1 is a QR code without ECI; ]Q2 would mean one was written.
+        assertEquals("]Q1", result.getResultMetadata().get(ResultMetadataType.SYMBOLOGY_IDENTIFIER));
+    }
+
+    @Test
+    void theDataUriIsThePng() {
+        String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", null, null);
+        assertTrue(Spayd.pngDataUri(spd).startsWith("data:image/png;base64,iVBOR"));
+        assertFalse(spd.contains("MSG"));
+    }
+
+    private static String msg(String spd) {
+        String after = spd.substring(spd.indexOf("MSG:") + 4);
+        int star = after.indexOf('*');
+        return star < 0 ? after : after.substring(0, star);
+    }
+
+    private static Result decode(byte[] png) throws Exception {
+        var image = ImageIO.read(new ByteArrayInputStream(png));
+        return new MultiFormatReader()
+                .decode(
+                        new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image))),
+                        Map.of(DecodeHintType.PURE_BARCODE, true));
+    }
+}

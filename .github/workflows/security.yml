@@ -28,7 +28,7 @@ jobs:
     with:
       packs: p/java
 
-  # Reads modules/bank-notifications/gradle.lockfile; `make lock` rewrites it.
+  # Reads each module's gradle.lockfile; `make lock` rewrites it.
   dependencies:
     if: ${{ !github.event.pull_request.draft }}
     uses: landsman/config/.github/workflows/dependencies.yml@main
