@@ -114,9 +114,12 @@ public final class Spayd {
     }
 
     /**
-     * Free text cut down to what every bank app shows the same way: no diacritics, uppercase ASCII, no {@code *} (the
-     * separator) or {@code %} (the escape), 60 characters, cut at a word. Uppercase also keeps the QR code in its
-     * denser alphanumeric mode, unless the text holds anything else, such as {@code ,} or {@code &}.
+     * Free text cut down to what every bank app shows the same way: no diacritics, uppercase ASCII, 60 characters
+     * once escaped, cut at a word. Uppercase also keeps the QR code in its denser alphanumeric mode, unless the text
+     * holds anything else, such as {@code ,} or {@code &}.
+     *
+     * <p>{@code *} (the separator), {@code %} (the escape) and {@code +} (a space to a reader that URL-decodes) are
+     * written as {@code %2A}, {@code %25} and {@code %2B}, as the format's reference implementation, spayd-java, does.
      *
      * <p>Any whitespace, a no-break space included (Czech puts one after {@code U}, {@code v}, {@code a}), becomes one
      * plain space, and any dash, an en dash or an em dash, a plain {@code -}, so two words do not join. A letter with no
@@ -138,23 +141,34 @@ public final class Spayd {
                 }
             } else if (Character.getType(c) == Character.DASH_PUNCTUATION) {
                 kept.append('-');
-            } else if (c > 0x20 && c <= 0x7E && c != '*' && c != '%') {
+            } else if (c > 0x20 && c <= 0x7E) {
                 kept.append(c);
             }
         }
-        return cutAtWord(kept.toString()).trim();
+        String ascii = kept.toString();
+        // Cut before escaping, so an escape is never split, and cut shorter while the escapes push it over.
+        for (int max = MAX_MESSAGE; ; max--) {
+            String escaped = escape(cutAtWord(ascii, max).trim());
+            if (escaped.length() <= MAX_MESSAGE) {
+                return escaped;
+            }
+        }
+    }
+
+    private static String escape(String text) {
+        return text.replace("%", "%25").replace("*", "%2A").replace("+", "%2B");
     }
 
     /**
-     * Over {@link #MAX_MESSAGE}, cut at the last space that fits, so a name does not end mid-word; a single word that
-     * long is cut where it must be.
+     * Over {@code max}, cut at the last space that fits, so a name does not end mid-word; a single word that long is
+     * cut where it must be.
      */
-    private static String cutAtWord(String text) {
-        if (text.length() <= MAX_MESSAGE) {
+    private static String cutAtWord(String text, int max) {
+        if (text.length() <= max) {
             return text;
         }
-        int space = text.substring(0, MAX_MESSAGE + 1).lastIndexOf(' ');
-        return space > 0 ? text.substring(0, space) : text.substring(0, MAX_MESSAGE);
+        int space = text.substring(0, max + 1).lastIndexOf(' ');
+        return space > 0 ? text.substring(0, space) : text.substring(0, max);
     }
 
     /** As {@link #png(String, int)}, 320 pixels square. */

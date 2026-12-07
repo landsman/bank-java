@@ -55,9 +55,9 @@ class SpaydTest {
     }
 
     @Test
-    void messageLosesDiacriticsDelimitersAndNonAscii() {
+    void messageLosesDiacriticsAndNonAsciiAndEscapesTheSeparator() {
         String spd = Spayd.build(IBAN, BigDecimal.TEN, "CZK", "42", "Kavárna* Náměstí ☕");
-        assertEquals("KAVARNA NAMESTI", msg(spd));
+        assertEquals("KAVARNA%2A NAMESTI", msg(spd));
     }
 
     @ParameterizedTest
@@ -66,6 +66,18 @@ class SpaydTest {
         assertEquals(
                 "KAVARNA U ZLATEHO",
                 msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "Kavárna U" + between + "Zlatého")));
+    }
+
+    @Test
+    void theSeparatorTheEscapeAndThePlusAreEscapedLikeTheReferenceImplementation() {
+        assertEquals(
+                "50%25 SLEVA C%2BC 2%2A3", msg(Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "50% sleva C+C 2*3")));
+    }
+
+    @Test
+    void escapesCountTowardsSixtyAndAreNeverSplit() {
+        String spd = Spayd.build(IBAN, BigDecimal.ONE, "CZK", null, "%".repeat(30));
+        assertEquals("%25".repeat(20), msg(spd));
     }
 
     @Test

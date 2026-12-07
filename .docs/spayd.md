@@ -35,8 +35,10 @@ SPAYD 1.0, unchanged since 2012. Specification: <https://qr-platba.cz/pro-vyvoja
 
 - `SPD*1.0*`, then `KEY:value` fields separated by `*`; a trailing `*` is allowed.
 - **ISO-8859-1.** Digits, `A-Z`, space and `$ % * + - . / :` keep the QR code in alphanumeric mode, which
-  is denser; that is why `build` writes the message uppercase, without diacritics. A `*` inside a value
-  would be `%2A`; `build` drops it instead.
+  is denser; that is why `build` writes the message uppercase, without diacritics. Readers URL-decode a
+  value, so `build` writes `*`, `%` and `+` in the message as `%2A`, `%25` and `%2B`, as the format's
+  reference implementation does. `png` draws printable ASCII only: without an ECI header a reader guesses
+  the encoding of anything else, and ZXing's own guesses UTF-8 for `ÀÉÍÓ`.
 - No whitespace around `:` or `*`. A value may contain `:`, never a bare `*`.
 - Unknown keys are vendor keys and start with `X-`.
 
