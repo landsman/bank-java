@@ -12,7 +12,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     // Decodes the PNG back in the tests; main draws it without javase.
-    testImplementation("com.google.zxing:javase:3.5.4")
+    testImplementation("com.google.zxing:javase:3.6.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
