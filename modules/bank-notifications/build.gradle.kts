@@ -12,7 +12,7 @@ dependencies {
     implementation("jakarta.mail:jakarta.mail-api:2.1.5")
     runtimeOnly("org.eclipse.angus:angus-mail:2.0.5")
     // Apache James jDKIM verifies the signature. No jDKIM type leaves the library, so replacing it stays inside it.
-    implementation("org.apache.james.jdkim:apache-jdkim-library:0.5")
+    implementation("org.apache.james.jdkim:apache-jdkim-library:0.6")
     // DNSSEC validation of the key lookups; jDKIM brings it too, at this version.
     implementation("dnsjava:dnsjava:3.7.1")
     // HTML-only notifications (Raiffeisenbank, Česká spořitelna, UniCredit) are turned into lines through jsoup's HTML5 parser; 1.23.2 is

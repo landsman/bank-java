@@ -7,7 +7,7 @@ subprojects {
     dependencies {
         "testImplementation"(project(":modules:bank-notifications"))
         // Signs the message with a key made for the test; not managed by Spring Boot.
-        "testImplementation"("org.apache.james.jdkim:apache-jdkim-library:0.5")
+        "testImplementation"("org.apache.james.jdkim:apache-jdkim-library:0.6")
         "testImplementation"("org.junit.jupiter:junit-jupiter")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     }
