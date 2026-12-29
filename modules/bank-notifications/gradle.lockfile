@@ -2,13 +2,13 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :modules:bank-notifications:dependencies --write-locks
-commons-io:commons-io:2.17.0=runtimeClasspath
+commons-io:commons-io:2.19.0=runtimeClasspath
 dnsjava:dnsjava:3.7.1=runtimeClasspath
 jakarta.activation:jakarta.activation-api:2.1.4=runtimeClasspath
 jakarta.mail:jakarta.mail-api:2.1.5=runtimeClasspath
-org.apache.james.jdkim:apache-jdkim-library:0.5=runtimeClasspath
-org.apache.james:apache-mime4j-core:0.8.12=runtimeClasspath
-org.apache.james:apache-mime4j-dom:0.8.12=runtimeClasspath
+org.apache.james.jdkim:apache-jdkim-library:0.6=runtimeClasspath
+org.apache.james:apache-mime4j-core:0.8.16=runtimeClasspath
+org.apache.james:apache-mime4j-dom:0.8.16=runtimeClasspath
 org.eclipse.angus:angus-activation:2.0.3=runtimeClasspath
 org.eclipse.angus:angus-mail:2.0.5=runtimeClasspath
 org.jsoup:jsoup:1.24.1=runtimeClasspath
