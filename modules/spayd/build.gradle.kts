@@ -7,7 +7,7 @@ description = "QR Platba (SPAYD), the Czech QR code for a bank transfer: the str
 dependencies {
     api("org.jspecify:jspecify:1.0.1")
     // QR encoding only; the SPAYD string itself is a handful of fields and needs nothing.
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
